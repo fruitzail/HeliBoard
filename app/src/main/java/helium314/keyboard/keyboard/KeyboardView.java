@@ -22,6 +22,7 @@ import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.NinePatchDrawable;
+import android.os.Build;
 import android.text.TextUtils;
 import android.util.AttributeSet;
 import android.view.View;
@@ -38,9 +39,11 @@ import helium314.keyboard.latin.common.ColorType;
 import helium314.keyboard.latin.common.Colors;
 import helium314.keyboard.latin.common.Constants;
 import helium314.keyboard.latin.common.StringUtilsKt;
+import helium314.keyboard.latin.settings.LiquidGlassConfig;
 import helium314.keyboard.latin.settings.Settings;
 import helium314.keyboard.latin.suggestions.MoreSuggestions;
 import helium314.keyboard.latin.suggestions.MoreSuggestionsView;
+import helium314.keyboard.latin.utils.ColorUtilKt;
 import helium314.keyboard.latin.utils.TypefaceUtils;
 
 import java.util.ArrayList;
@@ -69,6 +72,8 @@ public class KeyboardView extends View {
     private static final float KET_TEXT_SHADOW_RADIUS_DISABLED = -1.0f;
     private final Colors mColors;
     private final LiquidGlassKeySprings mLiquidGlassKeySprings = new LiquidGlassKeySprings();
+    private final LiquidGlassKeyPainter mLiquidGlassKeyPainter;
+    private final LiquidGlassStaticKeyCache mStaticKeysCache;
     private final ArrayList<Key> mDeferredSpringKeys = new ArrayList<>();
     private float mKeyScaleForText;
     protected float mFontSizeMultiplier;
@@ -111,6 +116,8 @@ public class KeyboardView extends View {
     public KeyboardView(final Context context, final AttributeSet attrs, final int defStyle) {
         super(context, attrs, defStyle);
         mColors = Settings.getValues().mColors;
+        mLiquidGlassKeyPainter = LiquidGlassShaderBridge.createKeyPainter(getResources());
+        mStaticKeysCache = LiquidGlassShaderBridge.createStaticKeyCache();
 
         final TypedArray keyboardViewAttr = context.obtainStyledAttributes(attrs,
                 R.styleable.KeyboardView, defStyle, R.style.KeyboardView);
@@ -190,6 +197,8 @@ public class KeyboardView extends View {
 
         mKeyboard = keyboard;
         mLiquidGlassKeySprings.clear();
+        mLiquidGlassKeyPainter.clear();
+        mStaticKeysCache.invalidate();
         mKeyScaleForText = (float) Math.sqrt(1 / Settings.getValues().mKeyboardHeightScale);
         int scale = Math.min(2 * keyboard.mMostCommonKeyWidth, keyboard.mMostCommonKeyHeight - keyboard.mVerticalGap);
         int scaledKeySize = (int) (scale * mKeyScaleForText);
@@ -298,14 +307,53 @@ public class KeyboardView extends View {
         mIconScaleFactor = scale < 0.8f ? scale + 0.2f : 1f;
         final Paint paint = mPaint;
         final Drawable background = getBackground();
-        final boolean isLiquidGlass = STYLE_LIQUID_GLASS.equals(mColors.getThemeStyle())
-                && ValueAnimator.areAnimatorsEnabled();
-        final long nowNs = isLiquidGlass ? System.nanoTime() : 0L;
+        final boolean isLiquidGlassTheme = STYLE_LIQUID_GLASS.equals(mColors.getThemeStyle());
+        final boolean isLiquidGlassSprings = isLiquidGlassTheme && mLiquidGlassKeySprings.isEnabled();
+        final long nowNs = isLiquidGlassSprings ? System.nanoTime() : 0L;
         // Calculate clip region and set.
         final boolean drawAllKeys = mInvalidateAllKeys || mInvalidatedKeys.isEmpty();
         final boolean isHardwareAccelerated = canvas.isHardwareAccelerated();
-        // TODO: Confirm if it's really required to draw all keys when hardware acceleration is on.
-        if (drawAllKeys || isHardwareAccelerated) {
+        if (isLiquidGlassTheme && isHardwareAccelerated && mStaticKeysCache.isSupported()
+                && !(this instanceof PopupKeysKeyboardView) && getWidth() > 0 && getHeight() > 0) {
+            if (mStaticKeysCache.isDirty() || mInvalidateAllKeys) {
+                final Canvas recCanvas = mStaticKeysCache.beginRecord(getWidth(), getHeight());
+                if (recCanvas != null) {
+                    for (final Key key : keyboard.getSortedKeys()) {
+                        onDrawKey(key, recCanvas, paint, true, false, nowNs);
+                    }
+                    mStaticKeysCache.endRecord();
+                }
+            }
+            mDeferredSpringKeys.clear();
+            if (isLiquidGlassSprings) {
+                for (final Key key : keyboard.getSortedKeys()) {
+                    if (mLiquidGlassKeySprings.isActive(key)) {
+                        mDeferredSpringKeys.add(key);
+                    }
+                }
+            }
+            if (mDeferredSpringKeys.isEmpty()) {
+                mStaticKeysCache.draw(canvas);
+            } else {
+                canvas.save();
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    final int padL = getPaddingLeft();
+                    final int padT = getPaddingTop();
+                    for (int i = 0; i < mDeferredSpringKeys.size(); i++) {
+                        final Key k = mDeferredSpringKeys.get(i);
+                        final int kl = k.getDrawX() + padL;
+                        final int kt = k.getY() + padT;
+                        canvas.clipOutRect(kl, kt, kl + k.getDrawWidth(), kt + k.getHeight());
+                    }
+                }
+                mStaticKeysCache.draw(canvas);
+                canvas.restore();
+                for (int i = 0; i < mDeferredSpringKeys.size(); i++) {
+                    onDrawKey(mDeferredSpringKeys.get(i), canvas, paint, true, true, nowNs);
+                }
+            }
+            mDeferredSpringKeys.clear();
+        } else if (drawAllKeys || isHardwareAccelerated) {
             if (!isHardwareAccelerated && background != null) {
                 // Need to draw keyboard background on {@link #mOffscreenBuffer}.
                 canvas.drawColor(Color.BLACK, PorterDuff.Mode.CLEAR);
@@ -314,14 +362,14 @@ public class KeyboardView extends View {
             mDeferredSpringKeys.clear();
             // Draw all keys, deferring active liquid-glass spring keys so they swell above neighbors.
             for (final Key key : keyboard.getSortedKeys()) {
-                if (isLiquidGlass && mLiquidGlassKeySprings.isActive(key)) {
+                if (isLiquidGlassSprings && mLiquidGlassKeySprings.isActive(key)) {
                     mDeferredSpringKeys.add(key);
                 } else {
-                    onDrawKey(key, canvas, paint, isLiquidGlass, nowNs);
+                    onDrawKey(key, canvas, paint, isLiquidGlassTheme, isLiquidGlassSprings, nowNs);
                 }
             }
             for (int i = 0; i < mDeferredSpringKeys.size(); i++) {
-                onDrawKey(mDeferredSpringKeys.get(i), canvas, paint, true, nowNs);
+                onDrawKey(mDeferredSpringKeys.get(i), canvas, paint, isLiquidGlassTheme, true, nowNs);
             }
             mDeferredSpringKeys.clear();
         } else {
@@ -340,11 +388,11 @@ public class KeyboardView extends View {
                     background.draw(canvas);
                     canvas.restore();
                 }
-                onDrawKey(key, canvas, paint, isLiquidGlass, nowNs);
+                onDrawKey(key, canvas, paint, isLiquidGlassTheme, isLiquidGlassSprings, nowNs);
             }
         }
 
-        if (isLiquidGlass) {
+        if (isLiquidGlassSprings) {
             mLiquidGlassKeySprings.finishFrame();
             if (mLiquidGlassKeySprings.hasActiveSprings()) {
                 postInvalidateOnAnimation();
@@ -356,12 +404,13 @@ public class KeyboardView extends View {
     }
 
     private void onDrawKey(@NonNull final Key key, @NonNull final Canvas canvas,
-            @NonNull final Paint paint, final boolean isLiquidGlass, final long nowNs) {
+            @NonNull final Paint paint, final boolean isLiquidGlassTheme,
+            final boolean useSprings, final long nowNs) {
         final int keyDrawX = key.getDrawX() + getPaddingLeft();
         final int keyDrawY = key.getY() + getPaddingTop();
         canvas.translate(keyDrawX, keyDrawY);
 
-        final float springScale = isLiquidGlass ? mLiquidGlassKeySprings.scaleForKey(key, nowNs) : 1.0f;
+        final float springScale = useSprings ? mLiquidGlassKeySprings.scaleForKey(key, nowNs) : 1.0f;
         final boolean scaled = springScale != 1.0f;
         if (scaled) {
             canvas.save();
@@ -374,9 +423,16 @@ public class KeyboardView extends View {
         params.mAnimAlpha = Constants.Color.ALPHA_OPAQUE;
 
         if (!key.isSpacer()) {
-            final Drawable background = key.selectBackgroundDrawable(
-                    mKeyBackground, mFunctionalKeyBackground, mSpacebarBackground, mActionKeyBackground);
-            onDrawKeyBackground(key, canvas, background);
+            if (isLiquidGlassTheme && mLiquidGlassKeyPainter.isSupported()) {
+                final boolean showIdleBorder = !(this instanceof EmojiPageKeyboardView)
+                        && !(this instanceof PopupKeysKeyboardView);
+                mLiquidGlassKeyPainter.drawKey(
+                        canvas, key, key.getDrawWidth(), key.getHeight(), mColors, springScale, showIdleBorder);
+            } else {
+                final Drawable background = key.selectBackgroundDrawable(
+                        mKeyBackground, mFunctionalKeyBackground, mSpacebarBackground, mActionKeyBackground);
+                onDrawKeyBackground(key, canvas, background);
+            }
         }
         onDrawKeyTopVisuals(key, canvas, paint, params);
 
@@ -474,9 +530,14 @@ public class KeyboardView extends View {
                     paint.setColor(mColors.get(ColorType.POPUP_KEY_TEXT));
                 else
                     paint.setColor(key.selectTextColor(params));
-                // Set a drop shadow for the text if the shadow radius is positive value.
+                // Set a drop shadow for the text if the shadow radius is positive value, or contrast halo in Liquid Glass.
                 if (mKeyTextShadowRadius > 0.0f) {
                     paint.setShadowLayer(mKeyTextShadowRadius, 0.0f, 0.0f, params.mTextShadowColor);
+                } else if (STYLE_LIQUID_GLASS.equals(mColors.getThemeStyle())
+                        && LiquidGlassConfig.INSTANCE.getContrastHaloEnabled()
+                        && !StringUtilsKt.isEmoji(label)) {
+                    final boolean darkGlass = ColorUtilKt.isDarkColor(mColors.get(ColorType.MAIN_BACKGROUND));
+                    paint.setShadowLayer(2.2f, 0.0f, 0.5f, darkGlass ? 0x90000000 : 0x99FFFFFF);
                 } else {
                     paint.clearShadowLayer();
                 }
@@ -640,9 +701,26 @@ public class KeyboardView extends View {
      * draws the cached buffer.
      * @see #invalidateKey(Key)
      */
+    @Nullable
+    public Object getStaticKeysRenderNode() {
+        return mStaticKeysCache.getRawRenderNode();
+    }
+
+    public void invalidateStaticKeysCache() {
+        mStaticKeysCache.invalidate();
+        postInvalidateOnAnimation();
+    }
+
+    @Override
+    protected void onSizeChanged(final int w, final int h, final int oldw, final int oldh) {
+        super.onSizeChanged(w, h, oldw, oldh);
+        mStaticKeysCache.invalidate();
+    }
+
     public void invalidateAllKeys() {
         mInvalidatedKeys.clear();
         mInvalidateAllKeys = true;
+        mStaticKeysCache.invalidate();
         invalidate();
     }
 
@@ -656,6 +734,9 @@ public class KeyboardView extends View {
     public void invalidateKey(@Nullable final Key key) {
         if (key != null && STYLE_LIQUID_GLASS.equals(mColors.getThemeStyle())) {
             mLiquidGlassKeySprings.onKeyStateChanged(key, System.nanoTime());
+            if (!mLiquidGlassKeySprings.isActive(key) || key.isShift() || key.isModifier()) {
+                mStaticKeysCache.invalidate();
+            }
         }
         if (mInvalidateAllKeys || key == null) {
             return;
@@ -667,14 +748,32 @@ public class KeyboardView extends View {
     }
 
     @Override
+    protected void onWindowVisibilityChanged(final int visibility) {
+        super.onWindowVisibilityChanged(visibility);
+        if (visibility == VISIBLE && STYLE_LIQUID_GLASS.equals(mColors.getThemeStyle())
+                && mLiquidGlassKeyPainter.isSupported()
+                && LiquidGlassConfig.INSTANCE.getTiltLightEnabled()) {
+            LiquidGlassLightSensor.register(this);
+        } else {
+            LiquidGlassLightSensor.unregister(this);
+        }
+    }
+
+    @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
+        LiquidGlassLightSensor.unregister(this);
         mLiquidGlassKeySprings.clear();
+        mLiquidGlassKeyPainter.clear();
+        mStaticKeysCache.clear();
         freeOffscreenBuffer();
     }
 
     public void deallocateMemory() {
+        LiquidGlassLightSensor.unregister(this);
         mLiquidGlassKeySprings.clear();
+        mLiquidGlassKeyPainter.clear();
+        mStaticKeysCache.clear();
         freeOffscreenBuffer();
     }
 

@@ -2,6 +2,7 @@
 package helium314.keyboard.keyboard
 
 import android.animation.ValueAnimator
+import helium314.keyboard.latin.settings.LiquidGlassConfig
 import kotlin.math.abs
 
 /**
@@ -18,7 +19,7 @@ class LiquidGlassKeySprings {
     private val active = HashMap<Key, SpringState>(8)
     private val finishedKeys = ArrayList<Key>(4)
 
-    fun isEnabled(): Boolean = ValueAnimator.areAnimatorsEnabled()
+    fun isEnabled(): Boolean = LiquidGlassConfig.springsEnabled && ValueAnimator.areAnimatorsEnabled()
 
     fun onKeyStateChanged(key: Key, nowNs: Long) {
         if (!isEnabled() || key.isSpacer) return

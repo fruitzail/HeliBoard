@@ -12,11 +12,15 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.OvershootInterpolator;
 
+import androidx.annotation.Nullable;
+
 import helium314.keyboard.keyboard.Key;
 import helium314.keyboard.keyboard.KeyboardTheme;
+import helium314.keyboard.keyboard.LiquidGlassShaderBridge;
 import helium314.keyboard.latin.common.ColorType;
 import helium314.keyboard.latin.common.Colors;
 import helium314.keyboard.latin.common.CoordinateUtils;
+import helium314.keyboard.latin.settings.LiquidGlassConfig;
 import helium314.keyboard.latin.settings.Settings;
 import helium314.keyboard.latin.utils.ViewLayoutUtils;
 
@@ -85,13 +89,20 @@ public final class KeyPreviewChoreographer {
     public void placeAndShowKeyPreview(final Key key, final KeyboardIconsSet iconsSet,
             final KeyDrawParams drawParams, final int fullKeyboardViewWidth, final int[] keyboardOrigin,
             final ViewGroup placerView) {
+        placeAndShowKeyPreview(key, iconsSet, drawParams, fullKeyboardViewWidth, keyboardOrigin, placerView, null);
+    }
+
+    public void placeAndShowKeyPreview(final Key key, final KeyboardIconsSet iconsSet,
+            final KeyDrawParams drawParams, final int fullKeyboardViewWidth, final int[] keyboardOrigin,
+            final ViewGroup placerView, @Nullable final Object backdropRenderNode) {
         final KeyPreviewView keyPreviewView = getKeyPreviewView(key, placerView);
-        placeKeyPreview(key, keyPreviewView, iconsSet, drawParams, fullKeyboardViewWidth, keyboardOrigin);
+        placeKeyPreview(key, keyPreviewView, iconsSet, drawParams, fullKeyboardViewWidth, keyboardOrigin, backdropRenderNode);
         showKeyPreview(key, keyPreviewView);
     }
 
     private void placeKeyPreview(Key key, KeyPreviewView keyPreviewView, KeyboardIconsSet iconsSet,
-            KeyDrawParams drawParams, int fullKeyboardViewWidth, int[] originCoords) {
+            KeyDrawParams drawParams, int fullKeyboardViewWidth, int[] originCoords,
+            @Nullable Object backdropRenderNode) {
         keyPreviewView.setPreviewVisual(key, iconsSet, drawParams);
         keyPreviewView.measure(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         mParams.setGeometry(keyPreviewView);
@@ -99,6 +110,7 @@ public final class KeyPreviewChoreographer {
         int previewHeight = keyPreviewView.getMeasuredHeight();
         int keyDrawWidth = key.getDrawWidth();
         int originX = CoordinateUtils.x(originCoords);
+        int originY = CoordinateUtils.y(originCoords);
         // The key preview is horizontally aligned with the center of the visible part of the
         // parent key. If it doesn't fit in this {@link KeyboardView}, it is moved inward to fit and
         // the left/right background is used if such background is specified.
@@ -113,15 +125,18 @@ public final class KeyPreviewChoreographer {
         } else {
             keyPreviewPosition = KeyPreviewView.POSITION_MIDDLE;
         }
-        boolean hasPopupKeys = (key.getPopupKeys() != null);
-        keyPreviewView.setPreviewBackground(hasPopupKeys, keyPreviewPosition);
-        Colors colors = Settings.getValues().mColors;
-        colors.setBackground(keyPreviewView, ColorType.KEY_PREVIEW_BACKGROUND);
-
         // The key preview is placed vertically above the top edge of the parent key with an
         // arbitrary offset.
         int previewY = key.getY() - previewHeight + key.getHeight() - mParams.mPreviewOffset
-                + CoordinateUtils.y(originCoords);
+                + originY;
+
+        boolean hasPopupKeys = (key.getPopupKeys() != null);
+        keyPreviewView.setPreviewBackground(hasPopupKeys, keyPreviewPosition);
+        Colors colors = Settings.getValues().mColors;
+        if (!LiquidGlassShaderBridge.applyRefractiveKeyPreviewBackground(
+                keyPreviewView, colors, backdropRenderNode, previewX - originX, previewY - originY)) {
+            colors.setBackground(keyPreviewView, ColorType.KEY_PREVIEW_BACKGROUND);
+        }
 
         ViewLayoutUtils.placeViewAt(keyPreviewView, previewX, previewY, previewWidth, previewHeight);
         keyPreviewView.setPivotX(previewWidth / 2.0f);
@@ -132,6 +147,7 @@ public final class KeyPreviewChoreographer {
         keyPreviewView.animate().cancel();
         keyPreviewView.setVisibility(View.VISIBLE);
         if (KeyboardTheme.STYLE_LIQUID_GLASS.equals(Settings.getValues().mColors.getThemeStyle())
+                && LiquidGlassConfig.INSTANCE.getSpringsEnabled()
                 && ValueAnimator.areAnimatorsEnabled()) {
             keyPreviewView.setScaleX(0.80f);
             keyPreviewView.setScaleY(0.80f);

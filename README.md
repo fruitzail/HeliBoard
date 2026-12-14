@@ -1,4 +1,21 @@
-# HeliBoard
+# HeliBoard — Liquid Glass Edition
+A privacy-conscious, 100% offline open-source Android keyboard forked from [HeliBorg/HeliBoard](https://github.com/HeliBorg/HeliBoard), featuring a native **AGSL Liquid Glass optical engine** and **Android 17 (Emoji 18.0)** support.
+
+### What's New in This Fork
+- **True Android 12+/13+ Liquid Glass Engine** *(no Compose migration, zero extra runtime deps)*:
+  - **Cross-window backdrop blur** (`Window.setBackgroundBlurRadius`) clipped precisely to a `24dp` top-rounded translucent sheet, with automatic opaque-safe fallback when Battery Saver disables blur.
+  - **API 33+ AGSL `RuntimeShader` SDF keycaps**: directional dual-lobe specular rim highlights (`pow(max(dot(n, -lightDir), 0.0), 4.5)`), subtle chromatic bevel dispersion, translucent refractive Enter/Spacebar pills, and zero-permission `WallpaperColors` ambient color depth.
+  - **Live `RenderNode` + `RenderEffect` refraction** on floating Key Preview droplets and Long-Press Accent Popups that visibly bend, blur, and chromatically disperse the real keys underneath them.
+  - **120fps `RenderNode` static-key caching** + underdamped spring press physics (`omega=16, zeta=0.6`) and gravity/tilt-driven specular light.
+  - **Liquid Glass Lab** in *Settings → Appearance → Liquid Glass Lab*: interactive AGSL preview with real-time sliders for blur radius, opacity, specular rim, dispersion, spring physics, tilt light, wallpaper mesh, and adaptive text contrast halo.
+  - **Dedicated Liquid Glass themes**: *Liquid Glass Clear*, *Liquid Glass Dark*, *Liquid Glass Tinted*, plus translucent *Dynamic colors* (Material You).
+- **Android 17 / Emoji 18.0 Support**: Full Emoji 18.0 codepoints & skin-tone sequences (`🫫`, `🫹`, `🫺`, `🫌`, `🫝`, `🛙`, `🪋`, `🪌`, `🪍`) with OS-upgrade-aware glyph detection in `SupportedEmojis`.
+
+> **Optical & Physics Inspiration:** Optical SDF lens math and directional dual-lobe specular highlights inspired by [QWEA0/Liquid-Glass-Android](https://github.com/QWEA0/Liquid-Glass-Android); spring press constants (`omega=16, zeta=0.6`) and liquid lens aesthetic inspired by [bilalgursen/liquid-glass](https://github.com/bilalgursen/liquid-glass). Licensed under GPL-3.0-only matching upstream HeliBoard.
+
+---
+
+# HeliBoard (Upstream)
 HeliBoard is a privacy-conscious and customizable open-source keyboard, based on AOSP / OpenBoard.
 Does not use internet permission, and thus is 100% offline.
 

@@ -13,6 +13,7 @@ import android.view.Window
 import android.view.WindowManager
 import helium314.keyboard.keyboard.KeyboardSwitcher
 import helium314.keyboard.keyboard.KeyboardTheme
+import helium314.keyboard.latin.settings.LiquidGlassConfig
 import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.utils.dpToPx
 import java.util.function.Consumer
@@ -22,7 +23,7 @@ import java.util.function.Consumer
  * for [KeyboardTheme.STYLE_LIQUID_GLASS] on the IME SoftInputWindow.
  */
 class LiquidGlassWindowController(private val service: LatinIME) {
-    private val cornerRadiusPx = 24f.dpToPx(service.resources).toFloat()
+    private val cornerRadiusPx = 24.dpToPx(service.resources).toFloat()
     private val blurDrawable = BlurRegionDrawable(cornerRadiusPx)
     private var blurListener: Consumer<Boolean>? = null
     private var lastBlurActive: Boolean? = null
@@ -67,10 +68,12 @@ class LiquidGlassWindowController(private val service: LatinIME) {
         window.setBackgroundDrawable(blurDrawable)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            LiquidGlassConfig.reload(service)
             val wm = service.getSystemService(WindowManager::class.java)
             val crossWindowBlurEnabled = wm?.isCrossWindowBlurEnabled == true
             lastBlurActive = crossWindowBlurEnabled
-            window.setBackgroundBlurRadius(if (crossWindowBlurEnabled) BLUR_RADIUS_PX else 0)
+            val radius = if (crossWindowBlurEnabled) LiquidGlassConfig.blurRadius else 0
+            window.setBackgroundBlurRadius(radius)
             blurDrawable.invalidateSelf()
         }
     }
@@ -117,9 +120,5 @@ class LiquidGlassWindowController(private val service: LatinIME) {
             outline.setRoundRect(b.left, b.top + top, b.right, b.bottom + radius, topCornerRadius)
             outline.alpha = 1f
         }
-    }
-
-    companion object {
-        private const val BLUR_RADIUS_PX = 80
     }
 }

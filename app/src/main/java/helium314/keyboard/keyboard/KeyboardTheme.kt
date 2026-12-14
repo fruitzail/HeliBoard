@@ -22,6 +22,7 @@ import helium314.keyboard.latin.common.Colors
 import helium314.keyboard.latin.common.DefaultColors
 import helium314.keyboard.latin.common.DynamicColors
 import helium314.keyboard.latin.settings.Defaults
+import helium314.keyboard.latin.settings.LiquidGlassConfig
 import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.utils.ResourceUtils
 import helium314.keyboard.latin.utils.brightenOrDarken
@@ -167,7 +168,13 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
         private fun getThemeColors(themeName: String, themeStyle: String, context: Context, prefs: SharedPreferences, isNight: Boolean): Colors {
             val hasBorders = prefs.getBoolean(Settings.PREF_THEME_KEY_BORDERS, Defaults.PREF_THEME_KEY_BORDERS)
             val backgroundImage = Settings.readUserBackgroundImage(context, isNight)
+            LiquidGlassConfig.reload(context)
             val blurActive = themeStyle == STYLE_LIQUID_GLASS && isCrossWindowBlurActive(context)
+            val glassBackdropAlpha = if (blurActive) {
+                (LiquidGlassConfig.backdropOpacity * 255f).toInt().coerceIn(28, 235)
+            } else {
+                ((LiquidGlassConfig.backdropOpacity + 0.52f) * 255f).toInt().coerceIn(205, 242)
+            }
             return when (themeName) {
                 THEME_DYNAMIC -> {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) DynamicColors(context, themeStyle, hasBorders, backgroundImage, blurActive)
@@ -361,7 +368,7 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
                     themeStyle,
                     hasBorders,
                     Color.rgb(10, 132, 255),
-                    Color.argb(if (blurActive) 78 else 214, 238, 244, 250),
+                    Color.argb(glassBackdropAlpha, 238, 244, 250),
                     Color.argb(if (blurActive) 168 else 235, 255, 255, 255),
                     Color.argb(if (blurActive) 142 else 204, 214, 226, 240),
                     Color.argb(if (blurActive) 174 else 235, 255, 255, 255),
@@ -373,7 +380,7 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
                     themeStyle,
                     hasBorders,
                     Color.rgb(56, 189, 248),
-                    Color.argb(if (blurActive) 84 else 222, 13, 17, 23),
+                    Color.argb(glassBackdropAlpha, 13, 17, 23),
                     Color.argb(if (blurActive) 152 else 204, 36, 44, 58),
                     Color.argb(if (blurActive) 136 else 184, 24, 30, 42),
                     Color.argb(if (blurActive) 156 else 204, 36, 44, 58),
@@ -385,7 +392,7 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
                     themeStyle,
                     hasBorders,
                     Color.rgb(34, 211, 238),
-                    Color.argb(if (blurActive) 88 else 222, 15, 23, 42),
+                    Color.argb(glassBackdropAlpha, 15, 23, 42),
                     Color.argb(if (blurActive) 154 else 204, 30, 41, 59),
                     Color.argb(if (blurActive) 146 else 192, 23, 37, 84),
                     Color.argb(if (blurActive) 154 else 204, 30, 41, 59),

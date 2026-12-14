@@ -714,6 +714,24 @@ New dictionary:
     <!-- Style name for Rounded style -->
     <string name="style_name_Rounded" tools:keep="@string/style_name_Rounded">Rounded</string>
     <string name="style_name_LiquidGlass" tools:keep="@string/style_name_LiquidGlass">Liquid Glass</string>
+    <string name="liquid_glass_lab">Liquid Glass Lab</string>
+    <string name="liquid_glass_lab_summary">Tune backdrop blur, glass clarity, specular rim, dispersion, and spring physics</string>
+    <string name="liquid_glass_presets">Presets</string>
+    <string name="liquid_glass_preset_clear">Ultra-Clear</string>
+    <string name="liquid_glass_preset_regular">Regular Frost</string>
+    <string name="liquid_glass_preset_smoked">Smoked</string>
+    <string name="liquid_glass_blur_radius">Backdrop blur radius</string>
+    <string name="liquid_glass_opacity">Glass backdrop opacity</string>
+    <string name="liquid_glass_specular">Specular rim &amp; bevel glow</string>
+    <string name="liquid_glass_dispersion">Edge chromatic dispersion</string>
+    <string name="liquid_glass_springs">Spring press physics</string>
+    <string name="liquid_glass_springs_summary">Underdamped key swell and floating preview bounce</string>
+    <string name="liquid_glass_tilt_light">Tilt-driven light</string>
+    <string name="liquid_glass_tilt_light_summary">Shift glass rim highlights dynamically with phone tilt</string>
+    <string name="liquid_glass_wallpaper_mesh">Wallpaper color mesh</string>
+    <string name="liquid_glass_wallpaper_mesh_summary">Subtle wallpaper-derived color depth behind glass keys</string>
+    <string name="liquid_glass_contrast_halo">Adaptive contrast halo</string>
+    <string name="liquid_glass_contrast_halo_summary">Keep key labels sharp over bright or dark apps</string>
     <!-- Option for choosing colors -->
     <string name="theme_colors">Colors</string>
     <!-- Option for choosing colors for night mode -->

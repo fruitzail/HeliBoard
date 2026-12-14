@@ -27,6 +27,7 @@ import helium314.keyboard.latin.R;
 import helium314.keyboard.latin.RichInputMethodManager;
 import helium314.keyboard.latin.common.Constants;
 import helium314.keyboard.latin.common.CoordinateUtils;
+import helium314.keyboard.latin.settings.Settings;
 import kotlin.Unit;
 import kotlin.jvm.functions.Function1;
 
@@ -178,6 +179,11 @@ public class PopupKeysKeyboardView extends KeyboardView implements PopupKeysPane
 
         mOriginX = panelFinalX;
         mOriginY = y + container.getPaddingTop() + (int) getY();
+        if (parentView instanceof KeyboardView parentKeyboardView) {
+            LiquidGlassShaderBridge.applyRefractivePopupBackground(
+                    this, Settings.getValues().mColors,
+                    parentKeyboardView.getStaticKeysRenderNode(), mOriginX, mOriginY);
+        }
         controller.onShowPopupKeysPanel(this);
         final PopupKeysKeyboardAccessibilityDelegate accessibilityDelegate = mAccessibilityDelegate;
         if (accessibilityDelegate != null

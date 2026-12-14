@@ -113,12 +113,12 @@ public final class InputView extends FrameLayout {
         final Colors colors = Settings.getValues().mColors;
         if (mainKeyboardFrame != null) {
             if (KeyboardTheme.STYLE_LIQUID_GLASS.equals(colors.getThemeStyle())) {
-                mainKeyboardFrame.setBackgroundResource(R.drawable.keyboard_background_liquid_glass_sheet);
+                mainKeyboardFrame.setBackground(new LiquidGlassSheetDrawable(getContext(), colors.get(ColorType.MAIN_BACKGROUND)));
                 mainKeyboardFrame.setClipToOutline(true);
             } else {
                 mainKeyboardFrame.setClipToOutline(false);
+                colors.setBackground(mainKeyboardFrame, ColorType.MAIN_BACKGROUND);
             }
-            colors.setBackground(mainKeyboardFrame, ColorType.MAIN_BACKGROUND);
         }
 
         // Work around inset application being unreliable

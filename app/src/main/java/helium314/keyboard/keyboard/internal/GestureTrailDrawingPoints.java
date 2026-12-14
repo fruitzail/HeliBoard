@@ -13,7 +13,11 @@ import android.graphics.Path;
 import android.graphics.Rect;
 import android.os.SystemClock;
 
+import androidx.core.graphics.ColorUtils;
+
+import helium314.keyboard.keyboard.KeyboardTheme;
 import helium314.keyboard.latin.common.ResizableIntArray;
+import helium314.keyboard.latin.settings.Settings;
 
 /**
  * This class holds drawing points to represent a gesture trail. The gesture trail may contain
@@ -175,6 +179,8 @@ final class GestureTrailDrawingPoints {
         mTrailStartIndex = startIndex;
 
         if (startIndex < trailSize) {
+            final boolean isLiquidGlass = KeyboardTheme.STYLE_LIQUID_GLASS.equals(
+                    Settings.getValues().mColors.getThemeStyle());
             paint.setColor(params.mTrailColor);
             paint.setStyle(Paint.Style.FILL);
             final RoundedLine roundedLine = mRoundedLine;
@@ -189,13 +195,13 @@ final class GestureTrailDrawingPoints {
                 final float r2 = getWidth(elapsedTime, params) / 2.0f;
                 // Draw trail line only when the current point isn't a down point.
                 if (!isDownEventXCoord(xCoords[i])) {
-                    final float body1 = r1 * params.mTrailBodyRatio;
-                    final float body2 = r2 * params.mTrailBodyRatio;
+                    final float body1 = r1 * params.mTrailBodyRatio * (isLiquidGlass ? 1.25f : 1.0f);
+                    final float body2 = r2 * params.mTrailBodyRatio * (isLiquidGlass ? 1.25f : 1.0f);
                     final Path path = roundedLine.makePath(p1x, p1y, body1, p2x, p2y, body2);
                     if (!path.isEmpty()) {
                         roundedLine.getBounds(mRoundedLineBounds);
-                        if (params.mTrailShadowEnabled) {
-                            final float shadow2 = r2 * params.mTrailShadowRatio;
+                        if (params.mTrailShadowEnabled || isLiquidGlass) {
+                            final float shadow2 = r2 * (isLiquidGlass ? 1.35f : params.mTrailShadowRatio);
                             paint.setShadowLayer(shadow2, 0.0f, 0.0f, params.mTrailColor);
                             final int shadowInset = -(int)Math.ceil(shadow2);
                             mRoundedLineBounds.inset(shadowInset, shadowInset);
@@ -203,8 +209,19 @@ final class GestureTrailDrawingPoints {
                         // Take union for the bounds.
                         outBoundsRect.union(mRoundedLineBounds);
                         final int alpha = getAlpha(elapsedTime, params);
-                        paint.setAlpha(alpha);
+                        paint.setColor(params.mTrailColor);
+                        paint.setAlpha(isLiquidGlass ? (int)(alpha * 0.58f) : alpha);
                         canvas.drawPath(path, paint);
+
+                        if (isLiquidGlass) {
+                            final Path corePath = roundedLine.makePath(p1x, p1y, body1 * 0.45f, p2x, p2y, body2 * 0.45f);
+                            if (!corePath.isEmpty()) {
+                                paint.clearShadowLayer();
+                                paint.setColor(ColorUtils.blendARGB(params.mTrailColor, Color.WHITE, 0.55f));
+                                paint.setAlpha(alpha);
+                                canvas.drawPath(corePath, paint);
+                            }
+                        }
                     }
                 }
                 p1x = p2x;

@@ -36,6 +36,7 @@ import helium314.keyboard.latin.utils.isDarkColor
 import java.util.EnumMap
 import androidx.core.graphics.drawable.toDrawable
 import helium314.keyboard.latin.settings.Defaults
+import helium314.keyboard.latin.settings.LiquidGlassConfig
 import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.utils.prefs
 
@@ -119,7 +120,13 @@ class DynamicColors(
     private fun getBackground(context: Context): Int {
         val base = if (isNight) ContextCompat.getColor(context, android.R.color.system_neutral1_900)
             else ContextCompat.getColor(context, android.R.color.system_neutral1_50)
-        return if (isLiquidGlass) ColorUtils.setAlphaComponent(base, if (blurActive) 78 else 214) else base
+        if (!isLiquidGlass) return base
+        val alpha = if (blurActive) {
+            (LiquidGlassConfig.backdropOpacity * 255f).toInt().coerceIn(28, 235)
+        } else {
+            ((LiquidGlassConfig.backdropOpacity + 0.52f) * 255f).toInt().coerceIn(205, 242)
+        }
+        return ColorUtils.setAlphaComponent(base, alpha)
     }
     private fun getKeyBackground(context: Context): Int {
         val base = if (isNight) ContextCompat.getColor(context, android.R.color.system_neutral1_800)

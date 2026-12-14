@@ -18,7 +18,9 @@ import helium314.keyboard.keyboard.KeyboardActionListener
 import helium314.keyboard.keyboard.KeyboardElement
 import helium314.keyboard.keyboard.KeyboardLayoutSet
 import helium314.keyboard.keyboard.KeyboardSwitcher
+import helium314.keyboard.keyboard.KeyboardTheme
 import helium314.keyboard.keyboard.KeyboardTypeface
+import helium314.keyboard.keyboard.LiquidGlassShaderBridge
 import helium314.keyboard.keyboard.MainKeyboardView
 import helium314.keyboard.keyboard.PointerTracker
 import helium314.keyboard.keyboard.internal.KeyDrawParams
@@ -99,11 +101,17 @@ class ClipboardHistoryView @JvmOverloads constructor(
             placeholderView = this@ClipboardHistoryView.placeholderView
         }
         val clipboardStrip = KeyboardSwitcher.getInstance().clipboardStrip!!
+        (clipboardStrip.parent as? View)?.let {
+            LiquidGlassShaderBridge.applyPillBackgroundIfSupported(it, colors, ColorType.STRIP_BACKGROUND)
+        }
         getEnabledClipboardToolbarKeys(context.prefs()).forEach {
             val key = createToolbarKey(context, it)
             clipboardStrip.addView(key)
             key.setOnClickListener(this@ClipboardHistoryView)
             key.setOnLongClickListener(this@ClipboardHistoryView)
+            if (KeyboardTheme.STYLE_LIQUID_GLASS == colors.themeStyle) {
+                key.setBackgroundResource(R.drawable.btn_suggestion_liquid_glass_base)
+            }
             colors.setColor(key, ColorType.TOOL_BAR_KEY)
             colors.setBackground(key, ColorType.STRIP_BACKGROUND)
             toolbarKeys.add(key)
