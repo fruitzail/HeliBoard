@@ -251,7 +251,8 @@ class LiquidGlassLabPreviewView(context: Context) : View(context) {
         // Draw interactive glass keycaps
         val keyRadius = 14.dpToPx(resources).toFloat()
         val bevelPx = 11.dpToPx(resources).toFloat()
-        val keyTint = if (isDarkMode) Color.argb(156, 36, 44, 58) else Color.argb(176, 255, 255, 255)
+        val keyAlpha = (opacity * 255f * 1.18f).toInt().coerceIn(36, 215)
+        val keyTint = if (isDarkMode) Color.argb(keyAlpha, 42, 52, 70) else Color.argb(keyAlpha, 255, 255, 255)
         val actionTint = if (isDarkMode) Color.argb(196, 56, 189, 248) else Color.argb(196, 10, 132, 255)
         val labelColor = if (isDarkMode) Color.rgb(248, 250, 252) else Color.rgb(15, 23, 42)
         val lx = if (tiltEnabled) LiquidGlassLightSensor.lightDirX else LiquidGlassLightSensor.DEFAULT_X
@@ -458,11 +459,14 @@ class LiquidGlassLabPreviewView(context: Context) : View(context) {
                     float3 bodyRgb = clamp(uTint.rgb + float3(verticalSheen) + dispTint, float3(0.0), float3(1.0));
                     float bodyAlpha = clamp(uTint.a + uPress * mix(0.16, 0.22, uIsDark), 0.0, 0.96);
 
-                    float specScale = mix(0.88, 0.62, uIsDark) * (1.0 + 0.30 * uPress) * uSpecStrength;
-                    float spec = clamp((hair * (0.72 * (lobeF + lobeB) + 0.08) + glow * (0.22 * lobeF + 0.06 * lobeB)) * specScale, 0.0, 0.95);
-                    float3 glassRgb = clamp(mix(bodyRgb, float3(1.0), spec * 0.78) + float3(spec * 0.28), float3(0.0), float3(1.0));
-                    float glassA = clamp(max(bodyAlpha, spec * 0.92), 0.0, 1.0) * cov;
-                    float outA = glassA + shadowAlpha * (1.0 - glassA);
+                    float specScale = mix(0.95, 0.72, uIsDark) * (1.0 + 0.35 * uPress) * uSpecStrength;
+                    float fresnel = pow(1.0 - t, 2.2) * 0.24;
+                    float spec = clamp((hair * (0.82 * (lobeF + lobeB) + 0.16 + fresnel) + glow * (0.28 * lobeF + 0.10 * lobeB)) * specScale, 0.0, 0.96);
+                    float outerRim = clamp(1.0 - abs(d + 0.15) / 1.05, 0.0, 1.0);
+                    float rimDarkA = outerRim * mix(0.14, 0.24, uIsDark);
+                    float3 glassRgb = clamp(mix(bodyRgb, float3(1.0), spec * 0.82) + float3(spec * 0.30), float3(0.0), float3(1.0));
+                    float glassA = clamp(max(bodyAlpha, spec * 0.94), 0.0, 1.0) * cov;
+                    float outA = clamp(glassA + max(shadowAlpha, rimDarkA) * (1.0 - glassA), 0.0, 1.0);
                     return half4(half3(glassRgb * glassA), half(outA));
                 }
             """

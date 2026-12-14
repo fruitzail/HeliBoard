@@ -121,22 +121,22 @@ class DynamicColors(
         val base = if (isNight) ContextCompat.getColor(context, android.R.color.system_neutral1_900)
             else ContextCompat.getColor(context, android.R.color.system_neutral1_50)
         if (!isLiquidGlass) return base
-        val alpha = if (blurActive) {
-            (LiquidGlassConfig.backdropOpacity * 255f).toInt().coerceIn(28, 235)
-        } else {
-            ((LiquidGlassConfig.backdropOpacity + 0.52f) * 255f).toInt().coerceIn(205, 242)
-        }
+        val alpha = (LiquidGlassConfig.backdropOpacity * 255f).toInt().coerceIn(24, 232)
         return ColorUtils.setAlphaComponent(base, alpha)
     }
     private fun getKeyBackground(context: Context): Int {
         val base = if (isNight) ContextCompat.getColor(context, android.R.color.system_neutral1_800)
             else ContextCompat.getColor(context, android.R.color.system_neutral1_0)
-        return if (isLiquidGlass) ColorUtils.setAlphaComponent(base, if (blurActive) 162 else 224) else base
+        if (!isLiquidGlass) return base
+        val alpha = (LiquidGlassConfig.backdropOpacity * 255f * 1.18f).toInt().coerceIn(36, 215)
+        return ColorUtils.setAlphaComponent(base, alpha)
     }
     private fun getFunctionalKey(context: Context): Int {
         val base = if (isNight) ContextCompat.getColor(context, android.R.color.system_accent2_300)
             else ContextCompat.getColor(context, android.R.color.system_accent2_100)
-        return if (isLiquidGlass) ColorUtils.setAlphaComponent(base, if (blurActive) 144 else 204) else base
+        if (!isLiquidGlass) return base
+        val alpha = (LiquidGlassConfig.backdropOpacity * 255f * 0.95f).toInt().coerceIn(28, 195)
+        return ColorUtils.setAlphaComponent(base, alpha)
     }
     private fun getKeyText(context: Context) = if (isNight) ContextCompat.getColor(context, android.R.color.system_neutral1_50)
         else ContextCompat.getColor(context, android.R.color.system_accent3_900)
@@ -239,7 +239,7 @@ class DynamicColors(
             }
 
         val stripBackground = if (isLiquidGlass) {
-            val pillAlpha = if (blurActive) 96 else 196
+            val pillAlpha = (LiquidGlassConfig.backdropOpacity * 255f * 1.15f).toInt().coerceIn(36, 200)
             ColorUtils.setAlphaComponent(if (isNight) adjustedKeyBackground else Color.WHITE, pillAlpha)
         } else if (keyboardBackground == null && !hasKeyBorders) {
             if (isDarkColor(background)) 0x16ffffff else 0x11000000
@@ -468,11 +468,11 @@ class DefaultColors (
         val stripBackground: Int
         val pressedStripElementBackground: Int
         if (themeStyle == STYLE_LIQUID_GLASS) {
-            val lowAlphaBackdrop = Color.alpha(background) < 128
+            val pillAlpha = (LiquidGlassConfig.backdropOpacity * 255f * 1.15f).toInt().coerceIn(36, 200)
             stripBackground = if (isDarkColor(background)) {
-                ColorUtils.setAlphaComponent(brighten(keyBackground), if (lowAlphaBackdrop) 112 else 196)
+                ColorUtils.setAlphaComponent(brighten(keyBackground), pillAlpha)
             } else {
-                ColorUtils.setAlphaComponent(Color.WHITE, if (lowAlphaBackdrop) 128 else 218)
+                ColorUtils.setAlphaComponent(Color.WHITE, pillAlpha)
             }
             pressedStripElementBackground = if (isDarkColor(background)) 0x38ffffff else 0x28000000
         } else if (keyboardBackground != null || (themeStyle == STYLE_HOLO && hasKeyBorders)) {

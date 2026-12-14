@@ -20,9 +20,9 @@ object LiquidGlassConfig {
     const val PREF_CONTRAST_HALO = "liquid_glass_contrast_halo"
 
     const val DEFAULT_BLUR_RADIUS = 80
-    const val DEFAULT_BACKDROP_OPACITY = 0.30f
-    const val DEFAULT_SPECULAR = 1.0f
-    const val DEFAULT_DISPERSION = 1.0f
+    const val DEFAULT_BACKDROP_OPACITY = 0.22f
+    const val DEFAULT_SPECULAR = 1.15f
+    const val DEFAULT_DISPERSION = 1.25f
     const val DEFAULT_SPRINGS = true
     const val DEFAULT_TILT_LIGHT = true
     const val DEFAULT_WALLPAPER_MESH = true

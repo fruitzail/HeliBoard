@@ -92,7 +92,7 @@ object LiquidGlassShaderBridge {
         val mainBg = colors.get(ColorType.MAIN_BACKGROUND)
         val isDark = isDarkColor(mainBg)
         val base = if (isDark) colors.get(ColorType.KEY_BACKGROUND) else Color.WHITE
-        val previewTint = ColorUtils.setAlphaComponent(base, maxOf(Color.alpha(base), 178))
+        val previewTint = ColorUtils.setAlphaComponent(base, maxOf(Color.alpha(base), 92))
         val padH = 5.dpToPx(res)
         val padBottom = 60.dpToPx(res)
         val minW = 35.dpToPx(res) + padH * 2
@@ -149,7 +149,7 @@ object LiquidGlassShaderBridge {
         val mainBg = colors.get(ColorType.MAIN_BACKGROUND)
         val isDark = isDarkColor(mainBg)
         val base = if (isDark) colors.get(ColorType.KEY_BACKGROUND) else Color.WHITE
-        val popupTint = ColorUtils.setAlphaComponent(base, maxOf(Color.alpha(base), 184))
+        val popupTint = ColorUtils.setAlphaComponent(base, maxOf(Color.alpha(base), 104))
 
         view.background = LiquidGlassRefractiveDrawable(
             sourceNode = node,
@@ -311,24 +311,30 @@ private const val LENS_KEY_AGSL = """
         float hair = clamp(1.0 - abs(d + 0.9) / 1.6, 0.0, 1.0);
 
         float3 dispersionTint = float3(
-            0.045 * max(n.x, 0.0) - 0.032 * max(-n.x, 0.0),
-            0.015,
-            0.055 * max(-n.x, 0.0) - 0.022 * max(n.x, 0.0)
+            0.055 * max(n.x, 0.0) - 0.038 * max(-n.x, 0.0),
+            0.018,
+            0.068 * max(-n.x, 0.0) - 0.026 * max(n.x, 0.0)
         ) * slope * uDispersion;
 
-        float verticalSheen = (0.5 - p.y / max(uSize.y, 1.0)) * mix(0.08, 0.05, uIsDark);
+        float verticalSheen = (0.5 - p.y / max(uSize.y, 1.0)) * mix(0.09, 0.06, uIsDark);
         float3 bodyRgb = clamp(uTint.rgb + float3(verticalSheen) + dispersionTint, float3(0.0), float3(1.0));
-        float bodyAlpha = clamp(uTint.a + uPress * mix(0.16, 0.22, uIsDark), 0.0, 0.96);
+        float bodyAlpha = clamp(uTint.a + uPress * mix(0.22, 0.28, uIsDark), 0.0, 0.94);
 
-        float specScale = mix(0.88, 0.62, uIsDark) * (1.0 + 0.30 * uPress) * uSpecStrength;
-        float specHair = hair * (0.72 * (lobeF + lobeB) + 0.08) * specScale;
-        float specGlow = glow * (0.22 * lobeF + 0.06 * lobeB) * specScale;
-        float spec = clamp(specHair + specGlow, 0.0, 0.95);
+        // Continuous subtle Fresnel edge + directional dual-lobe specular + outer TIR hairline
+        float fresnel = pow(edge, 2.2) * 0.24;
+        float specScale = mix(0.95, 0.72, uIsDark) * (1.0 + 0.35 * uPress) * uSpecStrength;
+        float specHair = hair * (0.82 * (lobeF + lobeB) + 0.16 + fresnel) * specScale;
+        float specGlow = glow * (0.28 * lobeF + 0.10 * lobeB) * specScale;
+        float spec = clamp(specHair + specGlow, 0.0, 0.96);
 
-        float3 glassRgb = clamp(mix(bodyRgb, float3(1.0), spec * 0.78) + float3(spec * 0.28), float3(0.0), float3(1.0));
-        float glassA = clamp(max(bodyAlpha, spec * 0.92), 0.0, 1.0) * cov;
+        // Razor-thin dark outer TIR outline so crystal keys stay crisp on white backgrounds
+        float outerRim = clamp(1.0 - abs(d + 0.15) / 1.05, 0.0, 1.0) * lensVis;
+        float rimDarkA = outerRim * mix(0.14, 0.24, uIsDark);
 
-        float outA = glassA + shadowAlpha * (1.0 - glassA);
+        float3 glassRgb = clamp(mix(bodyRgb, float3(1.0), spec * 0.82) + float3(spec * 0.30), float3(0.0), float3(1.0));
+        float glassA = clamp(max(bodyAlpha, spec * 0.94), 0.0, 1.0) * cov;
+
+        float outA = clamp(glassA + max(shadowAlpha, rimDarkA) * (1.0 - glassA), 0.0, 1.0);
         float3 premulRgb = glassRgb * glassA;
         return half4(half3(premulRgb), half(outA));
     }
@@ -665,7 +671,7 @@ class LiquidGlassRefractiveDrawable(
         backdropNode.setPosition(0, 0, recW, recH)
         val recCanvas = backdropNode.beginRecording(recW, recH)
         // Base opaque-safe floor derived from sheet tint so edges never sample black void
-        val opaqueFloor = ColorUtils.setAlphaComponent(sheetBackdropColor, 230)
+        val opaqueFloor = ColorUtils.setAlphaComponent(sheetBackdropColor, 128)
         recCanvas.drawColor(opaqueFloor)
         recCanvas.save()
         recCanvas.translate(margin - offsetX, margin - offsetY)

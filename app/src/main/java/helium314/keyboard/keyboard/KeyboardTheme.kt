@@ -170,11 +170,10 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
             val backgroundImage = Settings.readUserBackgroundImage(context, isNight)
             LiquidGlassConfig.reload(context)
             val blurActive = themeStyle == STYLE_LIQUID_GLASS && isCrossWindowBlurActive(context)
-            val glassBackdropAlpha = if (blurActive) {
-                (LiquidGlassConfig.backdropOpacity * 255f).toInt().coerceIn(28, 235)
-            } else {
-                ((LiquidGlassConfig.backdropOpacity + 0.52f) * 255f).toInt().coerceIn(205, 242)
-            }
+            val opacity = LiquidGlassConfig.backdropOpacity
+            val glassBackdropAlpha = (opacity * 255f).toInt().coerceIn(24, 232)
+            val glassKeyAlpha = (opacity * 255f * 1.18f).toInt().coerceIn(36, 215)
+            val glassFuncAlpha = (opacity * 255f * 0.95f).toInt().coerceIn(28, 195)
             return when (themeName) {
                 THEME_DYNAMIC -> {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) DynamicColors(context, themeStyle, hasBorders, backgroundImage, blurActive)
@@ -368,36 +367,36 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
                     themeStyle,
                     hasBorders,
                     Color.rgb(10, 132, 255),
-                    Color.argb(glassBackdropAlpha, 238, 244, 250),
-                    Color.argb(if (blurActive) 168 else 235, 255, 255, 255),
-                    Color.argb(if (blurActive) 142 else 204, 214, 226, 240),
-                    Color.argb(if (blurActive) 174 else 235, 255, 255, 255),
-                    Color.rgb(15, 23, 42),
-                    Color.rgb(71, 85, 105),
+                    Color.argb(glassBackdropAlpha, 236, 243, 252),
+                    Color.argb(glassKeyAlpha, 255, 255, 255),
+                    Color.argb(glassFuncAlpha, 216, 228, 244),
+                    Color.argb(glassKeyAlpha, 255, 255, 255),
+                    Color.rgb(11, 17, 32),
+                    Color.rgb(51, 65, 85),
                     keyboardBackground = backgroundImage
                 )
                 THEME_LIQUID_GLASS_DARK -> DefaultColors(
                     themeStyle,
                     hasBorders,
                     Color.rgb(56, 189, 248),
-                    Color.argb(glassBackdropAlpha, 13, 17, 23),
-                    Color.argb(if (blurActive) 152 else 204, 36, 44, 58),
-                    Color.argb(if (blurActive) 136 else 184, 24, 30, 42),
-                    Color.argb(if (blurActive) 156 else 204, 36, 44, 58),
+                    Color.argb(glassBackdropAlpha, 10, 14, 22),
+                    Color.argb(glassKeyAlpha, 42, 52, 70),
+                    Color.argb(glassFuncAlpha, 26, 34, 48),
+                    Color.argb(glassKeyAlpha, 42, 52, 70),
                     Color.rgb(248, 250, 252),
-                    Color.rgb(148, 163, 184),
+                    Color.rgb(186, 198, 216),
                     keyboardBackground = backgroundImage
                 )
                 THEME_LIQUID_GLASS_TINTED -> DefaultColors(
                     themeStyle,
                     hasBorders,
                     Color.rgb(34, 211, 238),
-                    Color.argb(glassBackdropAlpha, 15, 23, 42),
-                    Color.argb(if (blurActive) 154 else 204, 30, 41, 59),
-                    Color.argb(if (blurActive) 146 else 192, 23, 37, 84),
-                    Color.argb(if (blurActive) 154 else 204, 30, 41, 59),
+                    Color.argb(glassBackdropAlpha, 14, 24, 48),
+                    Color.argb(glassKeyAlpha, 36, 54, 88),
+                    Color.argb(glassFuncAlpha, 24, 42, 92),
+                    Color.argb(glassKeyAlpha, 36, 54, 88),
                     Color.rgb(241, 245, 249),
-                    Color.rgb(148, 163, 184),
+                    Color.rgb(180, 198, 220),
                     keyboardBackground = backgroundImage
                 )
                 else -> { // user-defined theme

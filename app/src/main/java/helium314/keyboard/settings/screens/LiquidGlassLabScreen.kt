@@ -123,36 +123,36 @@ fun LiquidGlassLabScreen(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 FilterChip(
-                    selected = blurRadius in 70..90 && backdropOpacity <= 0.35f,
+                    selected = blurRadius in 70..90 && backdropOpacity <= 0.30f,
                     onClick = {
                         blurRadius = 80
-                        backdropOpacity = 0.30f
-                        specular = 1.05f
-                        dispersion = 1.15f
+                        backdropOpacity = 0.22f
+                        specular = 1.15f
+                        dispersion = 1.25f
                         LiquidGlassConfig.applyPreset(ctx, blurRadius, backdropOpacity, specular, dispersion)
                         syncAndReload()
                     },
                     label = { Text(stringResource(R.string.liquid_glass_preset_clear)) },
                 )
                 FilterChip(
-                    selected = blurRadius in 45..69 && backdropOpacity in 0.42f..0.58f,
+                    selected = blurRadius in 45..69 && backdropOpacity in 0.38f..0.55f,
                     onClick = {
                         blurRadius = 56
-                        backdropOpacity = 0.50f
-                        specular = 0.95f
-                        dispersion = 0.90f
+                        backdropOpacity = 0.45f
+                        specular = 1.00f
+                        dispersion = 0.95f
                         LiquidGlassConfig.applyPreset(ctx, blurRadius, backdropOpacity, specular, dispersion)
                         syncAndReload()
                     },
                     label = { Text(stringResource(R.string.liquid_glass_preset_regular)) },
                 )
                 FilterChip(
-                    selected = backdropOpacity >= 0.65f,
+                    selected = backdropOpacity >= 0.62f,
                     onClick = {
                         blurRadius = 36
-                        backdropOpacity = 0.72f
-                        specular = 0.80f
-                        dispersion = 0.65f
+                        backdropOpacity = 0.70f
+                        specular = 0.85f
+                        dispersion = 0.70f
                         LiquidGlassConfig.applyPreset(ctx, blurRadius, backdropOpacity, specular, dispersion)
                         syncAndReload()
                     },

@@ -86,7 +86,7 @@ class LiquidGlassSheetDrawable(
         path.addRoundRect(rectF, radii, Path.Direction.CW)
 
         if (w > 0 && h > 0) {
-            val orbAlpha = if (isDark) 42 else 34
+            val orbAlpha = if (isDark) 22 else 18
             val r1 = maxOf(w * 0.55f, 1f)
             val r2 = maxOf(w * 0.50f, 1f)
             val r3 = maxOf(w * 0.60f, 1f)
