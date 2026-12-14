@@ -17,8 +17,10 @@ import android.widget.FrameLayout;
 import androidx.core.view.ViewKt;
 
 import helium314.keyboard.accessibility.AccessibilityUtils;
+import helium314.keyboard.keyboard.KeyboardTheme;
 import helium314.keyboard.keyboard.MainKeyboardView;
 import helium314.keyboard.latin.common.ColorType;
+import helium314.keyboard.latin.common.Colors;
 import helium314.keyboard.latin.settings.Settings;
 import helium314.keyboard.latin.suggestions.MoreSuggestionsView;
 import helium314.keyboard.latin.suggestions.SuggestionStripView;
@@ -107,7 +109,17 @@ public final class InputView extends FrameLayout {
     }
 
     private Unit onNextLayout(View v) {
-        Settings.getValues().mColors.setBackground(findViewById(R.id.main_keyboard_frame), ColorType.MAIN_BACKGROUND);
+        final View mainKeyboardFrame = findViewById(R.id.main_keyboard_frame);
+        final Colors colors = Settings.getValues().mColors;
+        if (mainKeyboardFrame != null) {
+            if (KeyboardTheme.STYLE_LIQUID_GLASS.equals(colors.getThemeStyle())) {
+                mainKeyboardFrame.setBackgroundResource(R.drawable.keyboard_background_liquid_glass_sheet);
+                mainKeyboardFrame.setClipToOutline(true);
+            } else {
+                mainKeyboardFrame.setClipToOutline(false);
+            }
+            colors.setBackground(mainKeyboardFrame, ColorType.MAIN_BACKGROUND);
+        }
 
         // Work around inset application being unreliable
         requestApplyInsets();

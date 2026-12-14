@@ -23,6 +23,7 @@ import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.drawable.DrawableCompat
 import androidx.core.graphics.drawable.toBitmap
 import helium314.keyboard.keyboard.KeyboardTheme.Companion.STYLE_HOLO
+import helium314.keyboard.keyboard.KeyboardTheme.Companion.STYLE_LIQUID_GLASS
 import helium314.keyboard.keyboard.KeyboardTheme.Companion.STYLE_MATERIAL
 import helium314.keyboard.latin.common.ColorType.*
 import helium314.keyboard.latin.R
@@ -76,6 +77,8 @@ interface Colors {
             ACTION_KEY_BACKGROUND -> {
                 if (themeStyle == STYLE_HOLO && hasKeyBorders) // no borders has a very small pressed drawable otherwise
                     attr.getDrawable(R.styleable.KeyboardView_functionalKeyBackground)
+                else if (attr.hasValue(R.styleable.KeyboardView_actionKeyBackground))
+                    attr.getDrawable(R.styleable.KeyboardView_actionKeyBackground)
                 else
                     attr.getDrawable(R.styleable.KeyboardView_keyBackground)
             }
@@ -88,9 +91,16 @@ interface Colors {
 }
 
 @RequiresApi(Build.VERSION_CODES.S)
-class DynamicColors(context: Context, override val themeStyle: String, override val hasKeyBorders: Boolean, private var keyboardBackground: Drawable? = null) : Colors {
+class DynamicColors(
+    context: Context,
+    override val themeStyle: String,
+    override val hasKeyBorders: Boolean,
+    private var keyboardBackground: Drawable? = null,
+    private val blurActive: Boolean = false,
+) : Colors {
 
     private val isNight = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+    private val isLiquidGlass = themeStyle == STYLE_LIQUID_GLASS
 
     private val accent = getAccent(context)
     private val gesture = getGesture(context)
@@ -106,12 +116,21 @@ class DynamicColors(context: Context, override val themeStyle: String, override 
         else ContextCompat.getColor(context, android.R.color.system_accent1_200)
     private fun getGesture(context: Context) = if (isNight) accent
         else ContextCompat.getColor(context, android.R.color.system_accent1_600)
-    private fun getBackground(context: Context) = if (isNight) ContextCompat.getColor(context, android.R.color.system_neutral1_900)
-        else ContextCompat.getColor(context, android.R.color.system_neutral1_50)
-    private fun getKeyBackground(context: Context) = if (isNight) ContextCompat.getColor(context, android.R.color.system_neutral1_800)
-        else  ContextCompat.getColor(context, android.R.color.system_neutral1_0)
-    private fun getFunctionalKey(context: Context) = if (isNight) ContextCompat.getColor(context, android.R.color.system_accent2_300)
-        else ContextCompat.getColor(context, android.R.color.system_accent2_100)
+    private fun getBackground(context: Context): Int {
+        val base = if (isNight) ContextCompat.getColor(context, android.R.color.system_neutral1_900)
+            else ContextCompat.getColor(context, android.R.color.system_neutral1_50)
+        return if (isLiquidGlass) ColorUtils.setAlphaComponent(base, if (blurActive) 78 else 214) else base
+    }
+    private fun getKeyBackground(context: Context): Int {
+        val base = if (isNight) ContextCompat.getColor(context, android.R.color.system_neutral1_800)
+            else ContextCompat.getColor(context, android.R.color.system_neutral1_0)
+        return if (isLiquidGlass) ColorUtils.setAlphaComponent(base, if (blurActive) 162 else 224) else base
+    }
+    private fun getFunctionalKey(context: Context): Int {
+        val base = if (isNight) ContextCompat.getColor(context, android.R.color.system_accent2_300)
+            else ContextCompat.getColor(context, android.R.color.system_accent2_100)
+        return if (isLiquidGlass) ColorUtils.setAlphaComponent(base, if (blurActive) 144 else 204) else base
+    }
     private fun getKeyText(context: Context) = if (isNight) ContextCompat.getColor(context, android.R.color.system_neutral1_50)
         else ContextCompat.getColor(context, android.R.color.system_accent3_900)
     private fun getKeyHintText(context: Context) = if (isNight) keyText
@@ -140,6 +159,7 @@ class DynamicColors(context: Context, override val themeStyle: String, override 
 
     private val backgroundFilter: ColorFilter
     private val adjustedBackgroundFilter: ColorFilter
+    private val keyPreviewBackgroundFilter: ColorFilter
     private val keyTextFilter: ColorFilter
     private val accentColorFilter: ColorFilter
     /** color filter for the white action key icons in material theme, switches to gray if necessary for contrast */
@@ -182,6 +202,8 @@ class DynamicColors(context: Context, override val themeStyle: String, override 
             navBar = darkerBackground
             keyboardBackground = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(background, darkerBackground))
             backgroundSetupDone = true
+        } else if (isLiquidGlass) {
+            navBar = Color.TRANSPARENT
         } else {
             navBar = background
         }
@@ -209,18 +231,28 @@ class DynamicColors(context: Context, override val themeStyle: String, override 
                 pressedStateList(accent, Color.WHITE)
             }
 
-        val stripBackground = if (keyboardBackground == null && !hasKeyBorders) {
+        val stripBackground = if (isLiquidGlass) {
+            val pillAlpha = if (blurActive) 96 else 196
+            ColorUtils.setAlphaComponent(if (isNight) adjustedKeyBackground else Color.WHITE, pillAlpha)
+        } else if (keyboardBackground == null && !hasKeyBorders) {
             if (isDarkColor(background)) 0x16ffffff else 0x11000000
         } else {
             Color.TRANSPARENT
         }
-        val pressedStripElementBackground = if (keyboardBackground == null) adjustedBackground
+        val pressedStripElementBackground = if (isLiquidGlass) {
+            ColorUtils.setAlphaComponent(if (isNight) Color.WHITE else accent, if (isNight) 44 else 52)
+        } else if (keyboardBackground == null) adjustedBackground
         else if (isDarkColor(background)) 0x22ffffff else 0x11000000
         stripBackgroundList = pressedStateList(pressedStripElementBackground, stripBackground)
 
         adjustedBackgroundFilter =
             if (themeStyle == STYLE_HOLO) colorFilter(adjustedBackground)
             else colorFilter(keyBackground)
+        keyPreviewBackgroundFilter = if (isLiquidGlass) {
+            colorFilter(ColorUtils.setAlphaComponent(keyBackground, maxOf(Color.alpha(keyBackground), 226)))
+        } else {
+            adjustedBackgroundFilter
+        }
 
         if (hasKeyBorders) {
             backgroundStateList =
@@ -334,7 +366,7 @@ class DynamicColors(context: Context, override val themeStyle: String, override 
         SHIFT_KEY_ICON -> if (accentShiftedIcon) accentColorFilter else keyTextFilter
         REMOVE_SUGGESTION_ICON, EMOJI_CATEGORY, KEY_TEXT,
             KEY_ICON, ONE_HANDED_MODE_BUTTON, TOOL_BAR_KEY, TOOL_BAR_EXPAND_KEY -> keyTextFilter
-        KEY_PREVIEW_BACKGROUND -> adjustedBackgroundFilter
+        KEY_PREVIEW_BACKGROUND -> keyPreviewBackgroundFilter
         ACTION_KEY_ICON -> actionKeyIconColorFilter
         else -> colorFilter(get(color))
     }
@@ -343,12 +375,14 @@ class DynamicColors(context: Context, override val themeStyle: String, override 
         if (view.background == null)
             view.setBackgroundColor(Color.WHITE) // set white to make the color filters work
         when (color) {
-            KEY_PREVIEW_BACKGROUND -> view.background.colorFilter = adjustedBackgroundFilter
+            KEY_PREVIEW_BACKGROUND -> view.background.colorFilter = keyPreviewBackgroundFilter
             FUNCTIONAL_KEY_BACKGROUND, KEY_BACKGROUND, MORE_SUGGESTIONS_WORD_BACKGROUND, SPACE_BAR_BACKGROUND, STRIP_BACKGROUND, CLIPBOARD_SUGGESTION_BACKGROUND -> setColor(view.background, color)
             ONE_HANDED_MODE_BUTTON -> setColor(view.background, if (keyboardBackground == null) MAIN_BACKGROUND else STRIP_BACKGROUND)
-            MORE_SUGGESTIONS_BACKGROUND -> view.background.colorFilter = backgroundFilter
+            MORE_SUGGESTIONS_BACKGROUND -> view.background.colorFilter = if (isLiquidGlass) keyPreviewBackgroundFilter else backgroundFilter
             POPUP_KEYS_BACKGROUND ->
-                if (themeStyle != STYLE_HOLO)
+                if (isLiquidGlass)
+                    view.background.colorFilter = keyPreviewBackgroundFilter
+                else if (themeStyle != STYLE_HOLO)
                     setColor(view.background, POPUP_KEYS_BACKGROUND)
                 else view.background.colorFilter = adjustedBackgroundFilter
             MAIN_BACKGROUND -> {
@@ -392,6 +426,7 @@ class DefaultColors (
 
     private val backgroundFilter = colorFilter(background)
     private val adjustedBackgroundFilter: ColorFilter
+    private val keyPreviewBackgroundFilter: ColorFilter
     private val keyTextFilter: ColorFilter
     private val suggestionTextFilter = colorFilter(suggestionText)
     private val accentColorFilter = colorFilter(accent)
@@ -425,7 +460,15 @@ class DefaultColors (
 
         val stripBackground: Int
         val pressedStripElementBackground: Int
-        if (keyboardBackground != null || (themeStyle == STYLE_HOLO && hasKeyBorders)) {
+        if (themeStyle == STYLE_LIQUID_GLASS) {
+            val lowAlphaBackdrop = Color.alpha(background) < 128
+            stripBackground = if (isDarkColor(background)) {
+                ColorUtils.setAlphaComponent(brighten(keyBackground), if (lowAlphaBackdrop) 112 else 196)
+            } else {
+                ColorUtils.setAlphaComponent(Color.WHITE, if (lowAlphaBackdrop) 128 else 218)
+            }
+            pressedStripElementBackground = if (isDarkColor(background)) 0x38ffffff else 0x28000000
+        } else if (keyboardBackground != null || (themeStyle == STYLE_HOLO && hasKeyBorders)) {
             stripBackground = Color.TRANSPARENT
             pressedStripElementBackground = if (isDarkColor(background)) 0x22ffffff // assume background is similar to the background color
                 else 0x11000000
@@ -443,11 +486,19 @@ class DefaultColors (
             navBar = darkerBackground
             keyboardBackground = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(background, darkerBackground))
             backgroundSetupDone = true
+        } else if (themeStyle == STYLE_LIQUID_GLASS) {
+            navBar = Color.TRANSPARENT
         } else {
             navBar = background
         }
 
         adjustedBackgroundFilter = colorFilter(adjustedBackground)
+        keyPreviewBackgroundFilter = if (themeStyle == STYLE_LIQUID_GLASS) {
+            val previewBase = if (isDarkColor(background)) keyBackground else Color.WHITE
+            colorFilter(ColorUtils.setAlphaComponent(previewBase, maxOf(Color.alpha(previewBase), 228)))
+        } else {
+            adjustedBackgroundFilter
+        }
         if (hasKeyBorders) {
             backgroundStateList = pressedStateList(brightenOrDarken(background, true), background)
             keyStateList = if (themeStyle == STYLE_HOLO) pressedStateList(keyBackground, keyBackground)
@@ -532,10 +583,11 @@ class DefaultColors (
         if (view.background == null)
             view.setBackgroundColor(Color.WHITE) // set white to make the color filters work
         when (color) {
-            KEY_PREVIEW_BACKGROUND, POPUP_KEYS_BACKGROUND -> view.background.colorFilter = adjustedBackgroundFilter
+            KEY_PREVIEW_BACKGROUND -> view.background.colorFilter = keyPreviewBackgroundFilter
+            POPUP_KEYS_BACKGROUND -> view.background.colorFilter = if (themeStyle == STYLE_LIQUID_GLASS) keyPreviewBackgroundFilter else adjustedBackgroundFilter
             FUNCTIONAL_KEY_BACKGROUND, KEY_BACKGROUND, MORE_SUGGESTIONS_WORD_BACKGROUND, SPACE_BAR_BACKGROUND, STRIP_BACKGROUND, CLIPBOARD_SUGGESTION_BACKGROUND -> setColor(view.background, color)
             ONE_HANDED_MODE_BUTTON -> setColor(view.background, if (keyboardBackground == null) MAIN_BACKGROUND else STRIP_BACKGROUND)
-            MORE_SUGGESTIONS_BACKGROUND -> view.background.colorFilter = backgroundFilter
+            MORE_SUGGESTIONS_BACKGROUND -> view.background.colorFilter = if (themeStyle == STYLE_LIQUID_GLASS) keyPreviewBackgroundFilter else backgroundFilter
             MAIN_BACKGROUND -> {
                 if (keyboardBackground != null) {
                     if (!backgroundSetupDone) {
@@ -556,7 +608,7 @@ class DefaultColors (
         SHIFT_KEY_ICON -> if (accentShiftedIcon) accentColorFilter else keyTextFilter
         KEY_TEXT, KEY_ICON -> keyTextFilter
         REMOVE_SUGGESTION_ICON, EMOJI_CATEGORY, ONE_HANDED_MODE_BUTTON, TOOL_BAR_KEY, TOOL_BAR_EXPAND_KEY -> suggestionTextFilter
-        KEY_PREVIEW_BACKGROUND -> adjustedBackgroundFilter
+        KEY_PREVIEW_BACKGROUND -> keyPreviewBackgroundFilter
         ACTION_KEY_ICON -> actionKeyIconColorFilter
         else -> colorFilter(get(color)) // create color filter (not great for performance, so the frequently used filters should be stored)
     }

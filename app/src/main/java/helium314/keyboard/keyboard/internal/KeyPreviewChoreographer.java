@@ -6,11 +6,14 @@
 
 package helium314.keyboard.keyboard.internal;
 
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.OvershootInterpolator;
 
 import helium314.keyboard.keyboard.Key;
+import helium314.keyboard.keyboard.KeyboardTheme;
 import helium314.keyboard.latin.common.ColorType;
 import helium314.keyboard.latin.common.Colors;
 import helium314.keyboard.latin.common.CoordinateUtils;
@@ -34,6 +37,7 @@ public final class KeyPreviewChoreographer {
     private final HashMap<Key,KeyPreviewView> mShowingKeyPreviewViews = new HashMap<>();
 
     private final KeyPreviewDrawParams mParams;
+    private final OvershootInterpolator mSpringInterpolator = new OvershootInterpolator(1.8f);
 
     public KeyPreviewChoreographer(final KeyPreviewDrawParams params) {
         mParams = params;
@@ -69,6 +73,10 @@ public final class KeyPreviewChoreographer {
         }
         // Dismiss preview
         mShowingKeyPreviewViews.remove(key);
+        keyPreviewView.animate().cancel();
+        keyPreviewView.setScaleX(1.0f);
+        keyPreviewView.setScaleY(1.0f);
+        keyPreviewView.setAlpha(1.0f);
         keyPreviewView.setTag(null);
         keyPreviewView.setVisibility(View.INVISIBLE);
         mFreeKeyPreviewViews.add(keyPreviewView);
@@ -121,7 +129,25 @@ public final class KeyPreviewChoreographer {
     }
 
     void showKeyPreview(final Key key, final KeyPreviewView keyPreviewView) {
+        keyPreviewView.animate().cancel();
         keyPreviewView.setVisibility(View.VISIBLE);
+        if (KeyboardTheme.STYLE_LIQUID_GLASS.equals(Settings.getValues().mColors.getThemeStyle())
+                && ValueAnimator.areAnimatorsEnabled()) {
+            keyPreviewView.setScaleX(0.80f);
+            keyPreviewView.setScaleY(0.80f);
+            keyPreviewView.setAlpha(0.65f);
+            keyPreviewView.animate()
+                    .scaleX(1.0f)
+                    .scaleY(1.0f)
+                    .alpha(1.0f)
+                    .setDuration(140L)
+                    .setInterpolator(mSpringInterpolator)
+                    .start();
+        } else {
+            keyPreviewView.setScaleX(1.0f);
+            keyPreviewView.setScaleY(1.0f);
+            keyPreviewView.setAlpha(1.0f);
+        }
         mShowingKeyPreviewViews.put(key, keyPreviewView);
     }
 

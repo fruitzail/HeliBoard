@@ -137,6 +137,7 @@ public class LatinIME extends InputMethodService implements
     private GestureConsumer mGestureConsumer = GestureConsumer.NULL_GESTURE_CONSUMER;
 
     private final ClipboardHistoryManager mClipboardHistoryManager = new ClipboardHistoryManager(this);
+    private LiquidGlassWindowController mLiquidGlassWindowController;
 
     public static final class UIHandler extends LeakGuardHandlerWrapper<LatinIME> {
         private static final int MSG_UPDATE_SHIFT_STATE = 0;
@@ -493,6 +494,8 @@ public class LatinIME extends InputMethodService implements
         AccessibilityUtils.init(this);
         mStatsUtilsManager.onCreate(this, mDictionaryFacilitator);
         mDisplayContext = KtxKt.getDisplayContext(this);
+        mLiquidGlassWindowController = new LiquidGlassWindowController(this);
+        mLiquidGlassWindowController.registerBlurListener();
         KeyboardSwitcher.init(this);
         super.onCreate();
 
@@ -614,6 +617,9 @@ public class LatinIME extends InputMethodService implements
 
     @Override
     public void onDestroy() {
+        if (mLiquidGlassWindowController != null) {
+            mLiquidGlassWindowController.unregisterBlurListener();
+        }
         mClipboardHistoryManager.onDestroy();
         mDictionaryFacilitator.closeDictionaries();
         mSettings.onDestroy();
@@ -665,10 +671,20 @@ public class LatinIME extends InputMethodService implements
         mKeyboardSwitcher.updateKeyboardTheme(mDisplayContext);
     }
 
+    public void updateLiquidGlassBlurBounds(final int visibleTopY) {
+        if (mLiquidGlassWindowController != null) {
+            mLiquidGlassWindowController.updateWindowBlur(visibleTopY);
+        }
+    }
+
     @Override
     public View onCreateInputView() {
         StatsUtils.onCreateInputView();
-        return mKeyboardSwitcher.onCreateInputView(KtxKt.getDisplayContext(this), mIsHardwareAcceleratedDrawingEnabled);
+        final View view = mKeyboardSwitcher.onCreateInputView(KtxKt.getDisplayContext(this), mIsHardwareAcceleratedDrawingEnabled);
+        if (mLiquidGlassWindowController != null) {
+            mLiquidGlassWindowController.updateWindowBlur(-1);
+        }
+        return view;
     }
 
     @Override
@@ -922,6 +938,9 @@ public class LatinIME extends InputMethodService implements
         if (isInputViewShown()) {
             mKeyboardSwitcher.onWindowShown();
             setNavigationBarColor();
+            if (mLiquidGlassWindowController != null) {
+                mLiquidGlassWindowController.updateWindowBlur(-1);
+            }
             workaroundForHuaweiStatusBarIssue();
         }
     }
@@ -932,6 +951,9 @@ public class LatinIME extends InputMethodService implements
         Log.i(TAG, "onWindowHidden");
         closeMainKeyboard();
         clearNavigationBarColor();
+        if (mLiquidGlassWindowController != null) {
+            mLiquidGlassWindowController.clearWindowBlur();
+        }
     }
 
     void onFinishInputInternal() {
@@ -1568,7 +1590,10 @@ public class LatinIME extends InputMethodService implements
             return;
         final View view = window.getDecorView();
         mOriginalNavBarFlags = view.getSystemUiVisibility();
-        if (ColorUtilKt.isBrightColor(color)) {
+        final int brightnessSample = (color == Color.TRANSPARENT)
+                ? settingsValues.mColors.get(ColorType.MAIN_BACKGROUND)
+                : color;
+        if (ColorUtilKt.isBrightColor(brightnessSample)) {
             view.setSystemUiVisibility(mOriginalNavBarFlags | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         } else {
             view.setSystemUiVisibility(mOriginalNavBarFlags & ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);

@@ -12,6 +12,7 @@ import android.graphics.drawable.Drawable
 import android.os.Build
 import android.util.TypedValue
 import android.view.ContextThemeWrapper
+import android.view.WindowManager
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import helium314.keyboard.latin.R
@@ -47,6 +48,7 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
         const val STYLE_MATERIAL = "Material"
         const val STYLE_HOLO = "Holo"
         const val STYLE_ROUNDED = "Rounded"
+        const val STYLE_LIQUID_GLASS = "LiquidGlass"
 
         // new themes that are just colors
         const val THEME_LIGHT = "light"
@@ -65,6 +67,9 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
         const val THEME_PINK = "pink"
         const val THEME_SAND = "sand"
         const val THEME_VIOLETTE = "violette"
+        const val THEME_LIQUID_GLASS_CLEAR = "liquid_glass_clear"
+        const val THEME_LIQUID_GLASS_DARK = "liquid_glass_dark"
+        const val THEME_LIQUID_GLASS_TINTED = "liquid_glass_tinted"
         fun getAvailableDefaultColors(prefs: SharedPreferences, isNight: Boolean) = listOfNotNull(
             if (!isNight) THEME_LIGHT else null, THEME_DARK,
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) THEME_DYNAMIC else null,
@@ -80,9 +85,12 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
             if (!isNight) THEME_PINK else null,
             THEME_OCEAN,
             if (!isNight) THEME_SAND else null,
-            THEME_VIOLETTE
+            THEME_VIOLETTE,
+            if (!isNight) THEME_LIQUID_GLASS_CLEAR else null,
+            THEME_LIQUID_GLASS_DARK,
+            THEME_LIQUID_GLASS_TINTED
         )
-        val STYLES = arrayOf(STYLE_MATERIAL, STYLE_HOLO, STYLE_ROUNDED)
+        val STYLES = arrayOf(STYLE_MATERIAL, STYLE_HOLO, STYLE_ROUNDED, STYLE_LIQUID_GLASS)
 
         // These should be aligned with Keyboard.themeId and Keyboard.Case.keyboardTheme
         // attributes' values in attrs.xml.
@@ -91,6 +99,8 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
         private const val THEME_ID_LXX_BASE_BORDER = 2
         private const val THEME_ID_ROUNDED_BASE = 3
         private const val THEME_ID_ROUNDED_BASE_BORDER = 4
+        private const val THEME_ID_LIQUID_GLASS_BASE = 5
+        private const val THEME_ID_LIQUID_GLASS_BASE_BORDER = 6
         private const val DEFAULT_THEME_ID = THEME_ID_LXX_BASE
 
         private val KEYBOARD_THEMES = arrayOf(
@@ -98,7 +108,9 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
             KeyboardTheme(THEME_ID_LXX_BASE, R.style.KeyboardTheme_LXX_Base),
             KeyboardTheme(THEME_ID_LXX_BASE_BORDER, R.style.KeyboardTheme_LXX_Base_Border),
             KeyboardTheme(THEME_ID_ROUNDED_BASE, R.style.KeyboardTheme_Rounded_Base),
-            KeyboardTheme(THEME_ID_ROUNDED_BASE_BORDER, R.style.KeyboardTheme_Rounded_Base_Border)
+            KeyboardTheme(THEME_ID_ROUNDED_BASE_BORDER, R.style.KeyboardTheme_Rounded_Base_Border),
+            KeyboardTheme(THEME_ID_LIQUID_GLASS_BASE, R.style.KeyboardTheme_LiquidGlass_Base),
+            KeyboardTheme(THEME_ID_LIQUID_GLASS_BASE_BORDER, R.style.KeyboardTheme_LiquidGlass_Base_Border)
         )
 
         // named colors, with names from old settings
@@ -121,13 +133,15 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
             val matchingId = when (style) {
                 STYLE_HOLO -> THEME_ID_HOLO_BASE
                 STYLE_ROUNDED -> if (borders) THEME_ID_ROUNDED_BASE_BORDER else THEME_ID_ROUNDED_BASE
+                STYLE_LIQUID_GLASS -> if (borders) THEME_ID_LIQUID_GLASS_BASE_BORDER else THEME_ID_LIQUID_GLASS_BASE
                 else -> if (borders) THEME_ID_LXX_BASE_BORDER else THEME_ID_LXX_BASE
             }
             return KEYBOARD_THEMES.firstOrNull { it.themeId == matchingId } ?: KEYBOARD_THEMES[DEFAULT_THEME_ID]
         }
 
         fun getThemeActionAndEmojiKeyLabelFlags(themeId: Int): Int {
-            return if (themeId == THEME_ID_LXX_BASE || themeId == THEME_ID_ROUNDED_BASE) Key.LABEL_FLAGS_KEEP_BACKGROUND_ASPECT_RATIO else 0
+            return if (themeId == THEME_ID_LXX_BASE || themeId == THEME_ID_ROUNDED_BASE)
+                Key.LABEL_FLAGS_KEEP_BACKGROUND_ASPECT_RATIO else 0
         }
 
         @JvmStatic
@@ -144,12 +158,19 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
             return getThemeColors(themeName!!, themeStyle!!, context, prefs, isNight)
         }
 
+        private fun isCrossWindowBlurActive(context: Context): Boolean =
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                runCatching {
+                    context.getSystemService(WindowManager::class.java)?.isCrossWindowBlurEnabled == true
+                }.getOrDefault(false)
+
         private fun getThemeColors(themeName: String, themeStyle: String, context: Context, prefs: SharedPreferences, isNight: Boolean): Colors {
             val hasBorders = prefs.getBoolean(Settings.PREF_THEME_KEY_BORDERS, Defaults.PREF_THEME_KEY_BORDERS)
             val backgroundImage = Settings.readUserBackgroundImage(context, isNight)
+            val blurActive = themeStyle == STYLE_LIQUID_GLASS && isCrossWindowBlurActive(context)
             return when (themeName) {
                 THEME_DYNAMIC -> {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) DynamicColors(context, themeStyle, hasBorders, backgroundImage)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) DynamicColors(context, themeStyle, hasBorders, backgroundImage, blurActive)
                     else getThemeColors(THEME_LIGHT, themeStyle, context, prefs, isNight)
                 }
                 THEME_LIGHT -> DefaultColors(
@@ -334,6 +355,42 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
                     Color.rgb(150, 150, 216),
                     Color.WHITE,
                     Color.WHITE,
+                    keyboardBackground = backgroundImage
+                )
+                THEME_LIQUID_GLASS_CLEAR -> DefaultColors(
+                    themeStyle,
+                    hasBorders,
+                    Color.rgb(10, 132, 255),
+                    Color.argb(if (blurActive) 78 else 214, 238, 244, 250),
+                    Color.argb(if (blurActive) 168 else 235, 255, 255, 255),
+                    Color.argb(if (blurActive) 142 else 204, 214, 226, 240),
+                    Color.argb(if (blurActive) 174 else 235, 255, 255, 255),
+                    Color.rgb(15, 23, 42),
+                    Color.rgb(71, 85, 105),
+                    keyboardBackground = backgroundImage
+                )
+                THEME_LIQUID_GLASS_DARK -> DefaultColors(
+                    themeStyle,
+                    hasBorders,
+                    Color.rgb(56, 189, 248),
+                    Color.argb(if (blurActive) 84 else 222, 13, 17, 23),
+                    Color.argb(if (blurActive) 152 else 204, 36, 44, 58),
+                    Color.argb(if (blurActive) 136 else 184, 24, 30, 42),
+                    Color.argb(if (blurActive) 156 else 204, 36, 44, 58),
+                    Color.rgb(248, 250, 252),
+                    Color.rgb(148, 163, 184),
+                    keyboardBackground = backgroundImage
+                )
+                THEME_LIQUID_GLASS_TINTED -> DefaultColors(
+                    themeStyle,
+                    hasBorders,
+                    Color.rgb(34, 211, 238),
+                    Color.argb(if (blurActive) 88 else 222, 15, 23, 42),
+                    Color.argb(if (blurActive) 154 else 204, 30, 41, 59),
+                    Color.argb(if (blurActive) 146 else 192, 23, 37, 84),
+                    Color.argb(if (blurActive) 154 else 204, 30, 41, 59),
+                    Color.rgb(241, 245, 249),
+                    Color.rgb(148, 163, 184),
                     keyboardBackground = backgroundImage
                 )
                 else -> { // user-defined theme

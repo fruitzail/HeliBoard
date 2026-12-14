@@ -259,6 +259,7 @@ class KeyboardSwitcher private constructor() {
         outInsets.contentTopInsets = visibleTopY
         outInsets.visibleTopInsets = visibleTopY
         insetsUpdater.setInsets(outInsets, inputView.root)
+        latinIME.updateLiquidGlassBlurBounds(visibleTopY)
     }
 
     private fun hasSuggestionStripView() = Settings.getValues().mToolbarMode != ToolbarMode.HIDDEN && !latinIME.isEmojiSearch

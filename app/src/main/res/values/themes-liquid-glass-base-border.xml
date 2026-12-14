@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 AND GPL-3.0-only -->
+<resources xmlns:android="http://schemas.android.com/apk/res/android">
+    <style name="KeyboardTheme.LiquidGlass_Base_Border" parent="KeyboardTheme.LiquidGlass_Base">
+        <item name="keyboardStyle">@style/Keyboard.LiquidGlass_Base_Border</item>
+        <item name="keyboardViewStyle">@style/KeyboardView.LiquidGlass_Base_Border</item>
+        <item name="mainKeyboardViewStyle">@style/MainKeyboardView.LiquidGlass_Base_Border</item>
+        <item name="emojiPalettesViewStyle">@style/EmojiPalettesView.LiquidGlass_Base_Border</item>
+        <item name="clipboardHistoryViewStyle">@style/ClipboardHistoryView.LiquidGlass_Base_Border</item>
+        <item name="popupKeysKeyboardViewStyle">@style/PopupKeysKeyboardView.LiquidGlass_Base_Border</item>
+        <item name="suggestionStripViewStyle">@style/SuggestionStripView.LiquidGlass_Base_Border</item>
+    </style>
+
+    <style name="Keyboard.LiquidGlass_Base_Border" parent="Keyboard.LiquidGlass_Base">
+        <item name="themeId">LiquidGlassBaseBorder</item>
+    </style>
+
+    <style name="KeyboardView.LiquidGlass_Base_Border" parent="KeyboardView.LiquidGlass_Base">
+        <item name="android:background">@android:color/transparent</item>
+        <item name="keyBackground">@drawable/btn_keyboard_key_liquid_glass_base_border</item>
+        <item name="functionalKeyBackground">@drawable/btn_keyboard_key_functional_liquid_glass_base_border</item>
+        <item name="actionKeyBackground">@drawable/btn_keyboard_key_pill_liquid_glass_base_border</item>
+        <item name="spacebarBackground">@drawable/btn_keyboard_key_pill_liquid_glass_base_border</item>
+    </style>
+
+    <style name="MainKeyboardView.LiquidGlass_Base_Border" parent="MainKeyboardView.LiquidGlass_Base">
+        <item name="android:background">@android:color/transparent</item>
+        <item name="keyBackground">@drawable/btn_keyboard_key_liquid_glass_base_border</item>
+        <item name="functionalKeyBackground">@drawable/btn_keyboard_key_functional_liquid_glass_base_border</item>
+        <item name="actionKeyBackground">@drawable/btn_keyboard_key_pill_liquid_glass_base_border</item>
+        <item name="spacebarBackground">@drawable/btn_keyboard_key_pill_liquid_glass_base_border</item>
+        <item name="keyPreviewBackground">@drawable/keyboard_key_feedback_liquid_glass</item>
+    </style>
+
+    <style name="EmojiPalettesView.LiquidGlass_Base_Border" parent="EmojiPalettesView.LiquidGlass_Base">
+        <item name="categoryPageIndicatorBackground">@android:color/transparent</item>
+        <item name="android:background">@android:color/transparent</item>
+        <item name="keyBackground">@drawable/btn_keyboard_key_liquid_glass_base_border</item>
+        <item name="functionalKeyBackground">@drawable/btn_keyboard_key_functional_liquid_glass_base_border</item>
+        <item name="actionKeyBackground">@drawable/btn_keyboard_key_pill_liquid_glass_base_border</item>
+        <item name="spacebarBackground">@drawable/btn_keyboard_key_pill_liquid_glass_base_border</item>
+    </style>
+
+    <style name="ClipboardHistoryView.LiquidGlass_Base_Border" parent="ClipboardHistoryView.LiquidGlass_Base">
+        <item name="android:background">@android:color/transparent</item>
+        <item name="keyBackground">@drawable/btn_keyboard_key_liquid_glass_base_border</item>
+        <item name="functionalKeyBackground">@drawable/btn_keyboard_key_functional_liquid_glass_base_border</item>
+        <item name="actionKeyBackground">@drawable/btn_keyboard_key_pill_liquid_glass_base_border</item>
+    </style>
+
+    <style name="PopupKeysKeyboardView.LiquidGlass_Base_Border" parent="PopupKeysKeyboardView.LiquidGlass_Base">
+        <item name="android:background">@drawable/keyboard_popup_panel_background_liquid_glass_base</item>
+        <item name="keyBackground">@drawable/btn_keyboard_key_popup_liquid_glass_base</item>
+    </style>
+
+    <style name="SuggestionStripView.LiquidGlass_Base_Border" parent="SuggestionStripView.LiquidGlass_Base">
+        <item name="android:background">@drawable/keyboard_suggest_strip_liquid_glass_base_border</item>
+    </style>
+</resources>

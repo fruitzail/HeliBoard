@@ -26,7 +26,8 @@ object SupportedEmojis {
 
     private fun determineMaxSdk(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
-        if (context.prefs().contains(Settings.PREF_EMOJI_MAX_SDK)) return
+        val cachedMax = context.prefs().getInt(Settings.PREF_EMOJI_MAX_SDK, 0)
+        if (cachedMax >= Build.VERSION.SDK_INT) return
         val paint = Paint()
         (KeyboardTypeface.emojiTypeface() ?: KeyboardTypeface.customTypeface())
             ?.let { paint.setTypeface(it) }
